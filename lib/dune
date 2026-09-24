@@ -1,9 +1,8 @@
 (library
- (name            simdjson)
- (public_name     simdjson)
- (libraries       stdint bigstringaf ocplib-json-typed)
+ (name simdjson)
+ (public_name simdjson)
  (foreign_stubs
   (language cxx)
-  (names mlsimdjson)
-  (flags :standard -D_REENTRANT))
- (c_library_flags -lpthread -lstdc++ -lsimdjson))
+  (names simdjson_stubs)
+  (flags :standard -O2 -std=c++17))
+ (c_library_flags :standard -lsimdjson -lstdc++))

@@ -1,241 +1,123 @@
 (*---------------------------------------------------------------------------
-   Copyright (c) 2021 The ocaml-simdjson programmers. All rights reserved.
+   Copyright (c) 2026 The ocaml-simdjson programmers. All rights reserved.
    Distributed under the ISC license, see terms at the end of the file.
-   %%NAME%% %%VERSION%%
   ---------------------------------------------------------------------------*)
 
-open Stdint
+type t
+type slot = int
 
-type p
-type e
-type o
-type oi
-type a
-type ai
-type ccds
-type dsi
-type value = {e: e; gen: unit ref}
-type t = {p: p; mutable freed: bool; gen: unit ref}
-type ds = {ds: ccds; gen: unit ref; buf: Bigstringaf.t option}
+external create_ : int -> t = "sj_od_create"
 
-external threadsEnabled : unit -> bool = "threadsEnabled" [@@noalloc]
+let create ?(slots = 16) () = create_ slots
 
-let threadsEnabled = lazy (threadsEnabled ())
+(* Booleans cross as untagged ints: [bool] cannot be [@untagged]. *)
+external iterate_ : t -> string -> (int[@untagged])
+  = "sj_od_iterate_byte" "sj_od_iterate"
+[@@noalloc]
 
-external elementType : e -> char = "elementType_stubs" [@@noalloc]
-external createParser : unit -> p = "createParser_stubs"
-external freeParser : p -> unit = "freeParser_stubs" [@@noalloc]
-external parseString : p -> string -> int -> e = "parseString_stubs"
-external parse : p -> Bigstringaf.t -> int -> e = "parse_stubs"
+external ok_ : t -> (int[@untagged]) = "sj_od_ok_byte" "sj_od_ok" [@@noalloc]
+external at_end_ : t -> (int[@untagged]) = "sj_od_at_end_byte" "sj_od_at_end" [@@noalloc]
 
-external parseMany : p -> Bigstringaf.t -> int -> int -> ccds
-  = "parseMany_stubs"
+external root_object_ : t -> (int[@untagged]) -> (int[@untagged])
+  = "sj_od_root_object_byte" "sj_od_root_object"
+[@@noalloc]
 
-external load : p -> string -> e = "load_stubs"
-external loadMany : p -> string -> int -> ccds = "loadMany_stubs"
-external freeDs : ccds -> unit = "freeDs_stubs" [@@noalloc]
+external root_array_ : t -> (int[@untagged]) -> (int[@untagged])
+  = "sj_od_root_array_byte" "sj_od_root_array"
+[@@noalloc]
 
-(* *)
-external getBool : e -> bool = "getBool_stubs"
-external getUInt64 : e -> uint64 = "getUInt64_stubs"
-external getInt64 : e -> int64 = "getInt64_stubs"
-external getDouble : e -> float = "getDouble_stubs"
-external getString : e -> string = "getString_stubs"
-external getObject : e -> o = "getObject_stubs"
-external getArray : e -> a = "getArray_stubs"
+external find_field_
+  :  t
+  -> (int[@untagged])
+  -> string
+  -> (int[@untagged])
+  -> (int[@untagged])
+  = "sj_od_find_field_byte" "sj_od_find_field"
+[@@noalloc]
 
-(* *)
-external docStreamIteratorBegin : ccds -> dsi = "docStreamIteratorBegin_stubs"
-external docStreamIteratorEnd : ccds -> dsi = "docStreamIteratorEnd_stubs"
+external get_object_ : t -> (int[@untagged]) -> (int[@untagged]) -> (int[@untagged])
+  = "sj_od_get_object_byte" "sj_od_get_object"
+[@@noalloc]
 
-external docStreamIteratorCompare : dsi -> dsi -> bool
-  = "docStreamIteratorCompare_stubs"
-  [@@noalloc]
+external get_array_ : t -> (int[@untagged]) -> (int[@untagged]) -> (int[@untagged])
+  = "sj_od_get_array_byte" "sj_od_get_array"
+[@@noalloc]
 
-external docStreamIteratorGet : dsi -> e = "docStreamIteratorGet_stubs"
+external array_start_ : t -> (int[@untagged]) -> (int[@untagged]) -> (int[@untagged])
+  = "sj_od_array_start_byte" "sj_od_array_start"
+[@@noalloc]
 
-external docStreamIteratorNext : dsi -> unit = "docStreamIteratorNext_stubs"
-  [@@noalloc]
+external array_next_ : t -> (int[@untagged]) -> (int[@untagged]) -> (int[@untagged])
+  = "sj_od_array_next_byte" "sj_od_array_next"
+[@@noalloc]
 
-external docStreamIteratorIndex : dsi -> int = "currentIndex_stubs" [@@noalloc]
+external object_start_ : t -> (int[@untagged]) -> (int[@untagged]) -> (int[@untagged])
+  = "sj_od_object_start_byte" "sj_od_object_start"
+[@@noalloc]
 
-(* *)
-external arraySize : a -> int = "arraySize_stubs" [@@noalloc]
-external arrayIterator : a -> ai = "arrayIterator_stubs"
-external arrayIteratorGet : ai -> e = "arrayIteratorGet_stubs"
-external arrayIteratorNext : ai -> unit = "arrayIteratorNext_stubs" [@@noalloc]
+external object_next_ : t -> (int[@untagged]) -> (int[@untagged]) -> (int[@untagged])
+  = "sj_od_object_next_byte" "sj_od_object_next"
+[@@noalloc]
 
-(* *)
-external objSize : o -> int = "objSize_stubs" [@@noalloc]
-external objIterator : o -> oi = "objIterator_stubs"
-external objIteratorGet : oi -> string * e = "objIteratorGet_stubs"
-external objIteratorNext : oi -> unit = "objIteratorNext_stubs" [@@noalloc]
+external key_is_ : t -> (int[@untagged]) -> string -> (int[@untagged])
+  = "sj_od_key_is_byte" "sj_od_key_is"
+[@@noalloc]
 
-let raise_if_already_freed freed msg =
-  if freed then Printf.ksprintf failwith "%s: parser used after being free" msg
+external kind_ : t -> (int[@untagged]) -> (int[@untagged])
+  = "sj_od_kind_byte" "sj_od_kind"
+[@@noalloc]
 
-let raise_if_different_gen freed msg =
-  if freed then Printf.ksprintf failwith "%s: parser is outdated" msg
+external string : t -> slot -> string option = "sj_od_string"
 
-let create () = {p= createParser (); freed= false; gen= ref ()}
-let free {p; freed; _} = if freed then () else freeParser p
-let free_ds {ds; _} = freeDs ds
-let paddingLen = 32
-let padding = Bigstringaf.create paddingLen
-let defaultBatchSize = 1000000
+external int_of_digits : t -> (int[@untagged]) -> (int[@untagged])
+  = "sj_od_int_of_digits_byte" "sj_od_int_of_digits"
+[@@noalloc]
 
-let parse_string ?len {p; freed; gen} buf =
-  raise_if_already_freed freed "parse_string" ;
-  gen := () ;
-  let maxLen = String.(length buf - paddingLen) in
-  let len =
-    match len with
-    | None -> maxLen
-    | Some l when l > maxLen -> invalid_arg "parse_string: len"
-    | Some l -> l in
-  {e= parseString p buf len; gen}
+external int : t -> (int[@untagged]) -> (int[@untagged]) = "sj_od_int_byte" "sj_od_int"
+[@@noalloc]
 
-let parse_bytes ?len t buf = parse_string ?len t (Bytes.unsafe_to_string buf)
+external float : t -> (int[@untagged]) -> (float[@unboxed])
+  = "sj_od_float_byte" "sj_od_float"
+[@@noalloc]
 
-let parse ?len {p; freed; gen} buf =
-  raise_if_already_freed freed "parse" ;
-  gen := () ;
-  let maxLen = Bigstringaf.(length buf - paddingLen) in
-  let len =
-    match len with
-    | None -> maxLen
-    | Some l when l > maxLen -> invalid_arg "parse: len"
-    | Some l -> l in
-  {e= parse p buf len; gen}
+let iterate t s = iterate_ t s <> 0
+let ok t = ok_ t <> 0
+let at_end t = at_end_ t <> 0
+let root_object t ~dst = root_object_ t dst <> 0
+let root_array t ~dst = root_array_ t dst <> 0
+let find_field t obj key ~dst = find_field_ t obj key dst <> 0
+let get_object t v ~dst = get_object_ t v dst <> 0
+let get_array t v ~dst = get_array_ t v dst <> 0
+let array_start t arr ~it = array_start_ t arr it <> 0
+let array_next t ~it ~dst = array_next_ t it dst <> 0
+let object_start t obj ~it = object_start_ t obj it <> 0
+let object_next t ~it ~dst = object_next_ t it dst <> 0
+let key_is t v key = key_is_ t v key <> 0
 
-let parse_many ?len ?(batchSize = defaultBatchSize) {p; freed; gen} buf =
-  raise_if_already_freed freed "parse_many" ;
-  gen := () ;
-  let maxLen = Bigstringaf.(length buf - paddingLen) in
-  let len =
-    match len with
-    | None -> maxLen
-    | Some l when l > maxLen -> invalid_arg "parse_many: len"
-    | Some l -> l in
-  {ds= parseMany p buf len batchSize; gen; buf= Some buf}
+module Kind = struct
+  type t =
+    | Array
+    | Object
+    | Number
+    | String
+    | Bool
+    | Null
+    | Invalid
+end
 
-let load {p; freed; gen} fn =
-  raise_if_already_freed freed "load_many" ;
-  gen := () ;
-  {e= load p fn; gen}
-
-let load_many ?(batchSize = defaultBatchSize) {p; freed; gen} fn =
-  raise_if_already_freed freed "load_many" ;
-  gen := () ;
-  {ds= loadMany p fn batchSize; gen; buf= None}
-
-let seq_of_ds t {ds; gen; _} =
-  raise_if_already_freed t.freed "seq_of_ds" ;
-  raise_if_different_gen (t.gen != gen) "seq_of_ds" ;
-  let iter_end = docStreamIteratorEnd ds in
-  let iter = docStreamIteratorBegin ds in
-  let rec loop () =
-    match docStreamIteratorCompare iter iter_end with
-    | false -> Seq.Nil
-    | true ->
-        let x = {e= docStreamIteratorGet iter; gen} in
-        let idx = docStreamIteratorIndex iter in
-        Seq.Cons ((idx, x), fun () -> docStreamIteratorNext iter ; loop ())
-  in
-  loop
-
-let view ({e; gen} : value) =
-  (* let xx = elementType e in
-   * Printf.printf "%c%!" xx ; *)
-  match elementType e with
-  | '[' ->
-      let a = getArray e in
-      let len = arraySize a in
-      let iter = arrayIterator a in
-      let rec loop acc len =
-        if len < 0 then List.rev acc
-        else
-          let e = arrayIteratorGet iter in
-          arrayIteratorNext iter ;
-          loop ({e; gen} :: acc) (pred len) in
-      `A (loop [] (pred len))
-  | '{' ->
-      let o = getObject e in
-      let len = objSize o in
-      let iter = objIterator o in
-      let rec loop acc len =
-        if len < 0 then List.rev acc
-        else
-          let k, e = objIteratorGet iter in
-          objIteratorNext iter ;
-          loop ((k, {e; gen}) :: acc) (pred len) in
-      `O (loop [] (pred len))
-  | 'l' -> `Float (Int64.to_float (getInt64 e))
-  | 'u' -> `Float (Uint64.to_float (getUInt64 e))
-  | 'd' -> `Float (getDouble e)
-  | '"' -> `String (getString e)
-  | 't' -> `Bool (getBool e)
-  | 'n' -> `Null
-  | _ -> assert false
-
-let length ({e; _} : value) =
-  match elementType e with
-  | '[' ->
-      let a = getArray e in
-      arraySize a
-  | '{' ->
-      let o = getObject e in
-      objSize o
-  | _ -> 1
-
-let repr _ = assert false
-let repr_uid = Json_repr.repr_uid ()
-let kind {e; _} = elementType e
-let bool_exn {e; _} = getBool e
-let int64_exn {e; _} = getInt64 e
-let uint64_exn {e; _} = getUInt64 e
-let float_exn {e; _} = getDouble e
-let string_exn {e; _} = getString e
-
-let seq_obj_exn {e; gen} =
-  let o = getObject e in
-  let len = objSize o in
-  let iter = objIterator o in
-  let pos = ref 0 in
-  let rec seq () =
-    if !pos = len then Seq.Nil
-    else
-      let k, e = objIteratorGet iter in
-      objIteratorNext iter ;
-      incr pos ;
-      Seq.Cons ((k, {e; gen}), seq) in
-  seq
-
-let seq_arr_exn {e; gen} =
-  let o = getArray e in
-  let len = arraySize o in
-  let iter = arrayIterator o in
-  let pos = ref 0 in
-  let rec seq () =
-    if !pos = len then Seq.Nil
-    else
-      let e = arrayIteratorGet iter in
-      arrayIteratorNext iter ;
-      incr pos ;
-      Seq.Cons ({e; gen}, seq) in
-  seq
-
-let arr_exn f {e; gen} =
-  let a = getArray e in
-  let len = arraySize a in
-  let iter = arrayIterator a in
-  Array.init len (fun i ->
-      let e = arrayIteratorGet iter in
-      arrayIteratorNext iter ;
-      f i {e; gen} )
+let kind t v : Kind.t =
+  match kind_ t v with
+  | 0 -> Array
+  | 1 -> Object
+  | 2 -> Number
+  | 3 -> String
+  | 4 -> Bool
+  | 5 -> Null
+  | _ -> Invalid
+;;
 
 (*---------------------------------------------------------------------------
-   Copyright (c) 2021 The ocaml-simdjson programmers
+   Copyright (c) 2026 The ocaml-simdjson programmers
 
    Permission to use, copy, modify, and/or distribute this software for any
    purpose with or without fee is hereby granted, provided that the above
