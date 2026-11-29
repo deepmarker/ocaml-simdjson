@@ -1,6 +1,8 @@
 open Simdjson
 
-let doc = {|{"arg":{"channel":"trades","instId":"BTC-USDT"},"data":[{"ts":"1700000000123","px":"1.5"},{"ts":"1700000000100","n":42,"f":2.5}],"esc":"a\"bé"}|}
+let doc =
+  {|{"arg":{"channel":"trades","instId":"BTC-USDT"},"data":[{"ts":"1700000000123","px":"1.5"},{"ts":"1700000000100","n":42,"f":2.5}],"esc":"a\"bé"}|}
+;;
 
 let parser () =
   let t = create () in
@@ -58,7 +60,10 @@ let escapes () =
 
 let scalars () =
   let t = create () in
-  assert (iterate t {|{"i":42,"f":2.5,"big":123456789012345678901,"s":"12x","neg":"-1","d":"007"}|});
+  assert (
+    iterate
+      t
+      {|{"i":42,"f":2.5,"big":123456789012345678901,"s":"12x","neg":"-1","d":"007"}|});
   assert (root_object t ~dst:0);
   let get k =
     assert (find_field t 0 k ~dst:1);
@@ -126,10 +131,11 @@ let trailing () =
     iterate t s
     && root_object t ~dst:0
     && object_start t 0 ~it:1
-    && (while object_next t ~it:1 ~dst:2 do
-          ()
-        done;
-        at_end t)
+    &&
+    (while object_next t ~it:1 ~dst:2 do
+       ()
+     done;
+     at_end t)
   in
   Alcotest.(check bool) "clean" true (accepted {|{"a":1}  |});
   Alcotest.(check bool) "garbage" false (accepted {|{"a":1} x|});

@@ -11,18 +11,23 @@ external create_ : int -> t = "sj_od_create"
 let create ?(slots = 16) () = create_ slots
 
 (* Booleans cross as untagged ints: [bool] cannot be [@untagged]. *)
-external iterate_ : t -> string -> (int[@untagged])
-  = "sj_od_iterate_byte" "sj_od_iterate"
+external iterate_ : t -> string -> (int[@untagged]) = "sj_od_iterate_byte" "sj_od_iterate"
 [@@noalloc]
 
 external ok_ : t -> (int[@untagged]) = "sj_od_ok_byte" "sj_od_ok" [@@noalloc]
 external at_end_ : t -> (int[@untagged]) = "sj_od_at_end_byte" "sj_od_at_end" [@@noalloc]
 
-external root_object_ : t -> (int[@untagged]) -> (int[@untagged])
+external root_object_
+  :  t
+  -> (int[@untagged])
+  -> (int[@untagged])
   = "sj_od_root_object_byte" "sj_od_root_object"
 [@@noalloc]
 
-external root_array_ : t -> (int[@untagged]) -> (int[@untagged])
+external root_array_
+  :  t
+  -> (int[@untagged])
+  -> (int[@untagged])
   = "sj_od_root_array_byte" "sj_od_root_array"
 [@@noalloc]
 
@@ -35,48 +40,85 @@ external find_field_
   = "sj_od_find_field_byte" "sj_od_find_field"
 [@@noalloc]
 
-external get_object_ : t -> (int[@untagged]) -> (int[@untagged]) -> (int[@untagged])
+external get_object_
+  :  t
+  -> (int[@untagged])
+  -> (int[@untagged])
+  -> (int[@untagged])
   = "sj_od_get_object_byte" "sj_od_get_object"
 [@@noalloc]
 
-external get_array_ : t -> (int[@untagged]) -> (int[@untagged]) -> (int[@untagged])
+external get_array_
+  :  t
+  -> (int[@untagged])
+  -> (int[@untagged])
+  -> (int[@untagged])
   = "sj_od_get_array_byte" "sj_od_get_array"
 [@@noalloc]
 
-external array_start_ : t -> (int[@untagged]) -> (int[@untagged]) -> (int[@untagged])
+external array_start_
+  :  t
+  -> (int[@untagged])
+  -> (int[@untagged])
+  -> (int[@untagged])
   = "sj_od_array_start_byte" "sj_od_array_start"
 [@@noalloc]
 
-external array_next_ : t -> (int[@untagged]) -> (int[@untagged]) -> (int[@untagged])
+external array_next_
+  :  t
+  -> (int[@untagged])
+  -> (int[@untagged])
+  -> (int[@untagged])
   = "sj_od_array_next_byte" "sj_od_array_next"
 [@@noalloc]
 
-external object_start_ : t -> (int[@untagged]) -> (int[@untagged]) -> (int[@untagged])
+external object_start_
+  :  t
+  -> (int[@untagged])
+  -> (int[@untagged])
+  -> (int[@untagged])
   = "sj_od_object_start_byte" "sj_od_object_start"
 [@@noalloc]
 
-external object_next_ : t -> (int[@untagged]) -> (int[@untagged]) -> (int[@untagged])
+external object_next_
+  :  t
+  -> (int[@untagged])
+  -> (int[@untagged])
+  -> (int[@untagged])
   = "sj_od_object_next_byte" "sj_od_object_next"
 [@@noalloc]
 
-external key_is_ : t -> (int[@untagged]) -> string -> (int[@untagged])
+external key_is_
+  :  t
+  -> (int[@untagged])
+  -> string
+  -> (int[@untagged])
   = "sj_od_key_is_byte" "sj_od_key_is"
 [@@noalloc]
 
-external kind_ : t -> (int[@untagged]) -> (int[@untagged])
+external kind_
+  :  t
+  -> (int[@untagged])
+  -> (int[@untagged])
   = "sj_od_kind_byte" "sj_od_kind"
 [@@noalloc]
 
 external string : t -> slot -> string option = "sj_od_string"
 
-external int_of_digits : t -> (int[@untagged]) -> (int[@untagged])
+external int_of_digits
+  :  t
+  -> (int[@untagged])
+  -> (int[@untagged])
   = "sj_od_int_of_digits_byte" "sj_od_int_of_digits"
 [@@noalloc]
 
 external int : t -> (int[@untagged]) -> (int[@untagged]) = "sj_od_int_byte" "sj_od_int"
 [@@noalloc]
 
-external float : t -> (int[@untagged]) -> (float[@unboxed])
+external float
+  :  t
+  -> (int[@untagged])
+  -> (float[@unboxed])
   = "sj_od_float_byte" "sj_od_float"
 [@@noalloc]
 
