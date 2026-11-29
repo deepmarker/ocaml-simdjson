@@ -1,0 +1,25 @@
+; The C++ units of this project include simdjson, and are compiled against the
+; header installed when they are built. dune does not look at /usr/include, so
+; after the system simdjson is upgraded they are not rebuilt, and linked against
+; the new library they crash in its parser (deepmarker/dm#373). So the version is
+; part of the C++ flags, and an upgrade rebuilds them. The rule runs on every
+; build and writes the same text until the version changes. The macro is never
+; read: only its value changes. (dm has the same rule for its own units; a nested
+; dune project does not inherit it.)
+
+(rule
+ (targets simdjson_flags.sexp)
+ (deps (universe))
+ (action
+  (with-stdout-to
+   simdjson_flags.sexp
+   (progn
+    (echo "(-DDM_SIMDJSON_VERSION=")
+    (run pkg-config --modversion simdjson)
+    (echo ")")))))
+
+(env
+ (_
+  (cxx_flags
+   (:standard
+    (:include %{project_root}/simdjson_flags.sexp)))))
